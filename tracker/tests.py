@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .forms import IssueForm
 from .models import EscalationEntry, Issue, Team, TeamMembership
 
 User = get_user_model()
@@ -44,7 +45,9 @@ class IssueWorkflowViewTests(TestCase):
     def setUp(self):
         self.creator = User.objects.create_user(username="creator", password="pass12345")
         self.worker = User.objects.create_user(username="worker", password="pass12345")
+        self.outsider = User.objects.create_user(username="outsider", password="pass12345")
         self.team = Team.objects.create(name="Platform", manager=self.creator)
+        TeamMembership.objects.create(team=self.team, user=self.worker)
         self.client.login(username="creator", password="pass12345")
 
     def test_login_required_for_dashboard(self):
@@ -121,6 +124,22 @@ class IssueWorkflowViewTests(TestCase):
         self.assertTrue(issue.is_escalated)
         self.assertEqual(EscalationEntry.objects.filter(issue=issue).count(), 1)
 
+    def test_create_issue_rejects_non_member_assignee(self):
+        response = self.client.post(
+            reverse("issue-create"),
+            {
+                "title": "Unauthorized assignment",
+                "description": "Should fail validation",
+                "severity": Issue.Severity.HIGH,
+                "team": self.team.pk,
+                "assignee": self.outsider.pk,
+                "sla_hours": 4,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Select a valid choice. That choice is not one of the available choices.")
+        self.assertEqual(Issue.objects.count(), 0)
+
 
 class TeamMembershipTests(TestCase):
     def setUp(self):
@@ -136,3 +155,13 @@ class TeamMembershipTests(TestCase):
         TeamMembership.objects.create(team=self.team, user=self.member)
         with self.assertRaises(IntegrityError):
             TeamMembership.objects.create(team=self.team, user=self.member)
+
+    def test_issue_form_filters_assignee_queryset_to_team_members(self):
+        TeamMembership.objects.create(team=self.team, user=self.member)
+        outsider = User.objects.create_user(username="outsider2", password="pass12345")
+
+        form = IssueForm(data={"team": self.team.pk})
+        queryset = form.fields["assignee"].queryset
+
+        self.assertIn(self.member, queryset)
+        self.assertNotIn(outsider, queryset)
