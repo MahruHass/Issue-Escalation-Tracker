@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
@@ -15,6 +16,7 @@ class DashboardView(LoginRequiredMixin, ListView):
     template_name = "tracker/dashboard.html"
     model = Issue
     context_object_name = "issues"
+    paginate_by = 10
 
     def get_queryset(self):
         qs = (
@@ -27,6 +29,9 @@ class DashboardView(LoginRequiredMixin, ListView):
         status = self.request.GET.get("status")
         severity = self.request.GET.get("severity")
         escalated = self.request.GET.get("escalated")
+        team = self.request.GET.get("team")
+        mine = self.request.GET.get("mine")
+        overdue = self.request.GET.get("overdue")
 
         if query:
             qs = qs.filter(Q(title__icontains=query) | Q(description__icontains=query))
@@ -36,13 +41,22 @@ class DashboardView(LoginRequiredMixin, ListView):
             qs = qs.filter(severity=severity)
         if escalated in {"true", "false"}:
             qs = qs.filter(is_escalated=(escalated == "true"))
+        if team:
+            qs = qs.filter(team_id=team)
+        if mine == "true":
+            qs = qs.filter(assignee=self.request.user)
+        if overdue == "true":
+            qs = qs.exclude(status__in=[Issue.Status.RESOLVED, Issue.Status.CLOSED]).filter(
+                due_at__lt=timezone.now()
+            )
 
-        return qs
+        return qs.order_by("-is_escalated", "due_at", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["severity_choices"] = Issue.Severity.choices
         context["status_choices"] = Issue.Status.choices
+        context["teams"] = Team.objects.all()
         return context
 
 

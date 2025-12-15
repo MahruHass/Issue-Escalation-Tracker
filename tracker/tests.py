@@ -140,6 +140,60 @@ class IssueWorkflowViewTests(TestCase):
         self.assertContains(response, "Select a valid choice. That choice is not one of the available choices.")
         self.assertEqual(Issue.objects.count(), 0)
 
+    def test_dashboard_supports_team_mine_and_overdue_filters(self):
+        other_team = Team.objects.create(name="Payments", manager=self.creator)
+        TeamMembership.objects.create(team=other_team, user=self.worker)
+
+        mine_overdue = Issue.objects.create(
+            title="Mine overdue",
+            description="Assigned to creator and overdue",
+            created_by=self.creator,
+            assignee=self.creator,
+            team=self.team,
+            due_at=timezone.now() - timedelta(hours=1),
+        )
+        Issue.objects.create(
+            title="Mine not overdue",
+            description="Assigned to creator but not overdue",
+            created_by=self.creator,
+            assignee=self.creator,
+            team=self.team,
+            due_at=timezone.now() + timedelta(hours=2),
+        )
+        Issue.objects.create(
+            title="Other team overdue",
+            description="Should be excluded by team filter",
+            created_by=self.creator,
+            assignee=self.creator,
+            team=other_team,
+            due_at=timezone.now() - timedelta(hours=1),
+        )
+
+        response = self.client.get(
+            reverse("dashboard"),
+            {"team": self.team.pk, "mine": "true", "overdue": "true"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        issues = response.context["issues"]
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].pk, mine_overdue.pk)
+
+    def test_dashboard_is_paginated(self):
+        for idx in range(11):
+            Issue.objects.create(
+                title=f"Paginated issue {idx}",
+                description="Pagination test",
+                created_by=self.creator,
+                team=self.team,
+                assignee=self.worker,
+            )
+
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["is_paginated"])
+        self.assertEqual(len(response.context["issues"]), 10)
+
 
 class TeamMembershipTests(TestCase):
     def setUp(self):
