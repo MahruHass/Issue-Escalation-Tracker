@@ -2,10 +2,61 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Issue Dashboard</h2>
+  <div>
+    <h2 class="mb-1 page-title">Issue Dashboard</h2>
+    <p class="mb-0 section-subtitle">Track active incidents, SLA deadlines, and escalations.</p>
+  </div>
+  <a href="{% url 'issue-create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Create Issue</a>
 </div>
 
-<form method="get" class="card card-body mb-4">
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <small class="text-muted text-uppercase">Total</small>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <h3 class="mb-0">{{ stats_total }}</h3>
+          <i class="bi bi-collection fs-4 text-primary"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <small class="text-muted text-uppercase">Open</small>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <h3 class="mb-0">{{ stats_open }}</h3>
+          <i class="bi bi-activity fs-4 text-info"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <small class="text-muted text-uppercase">Escalated</small>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <h3 class="mb-0">{{ stats_escalated }}</h3>
+          <i class="bi bi-exclamation-triangle fs-4 text-danger"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <small class="text-muted text-uppercase">Overdue</small>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <h3 class="mb-0">{{ stats_overdue }}</h3>
+          <i class="bi bi-clock-history fs-4 text-warning"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="get" class="card card-body mb-4 filter-card">
   <div class="row g-2">
     <div class="col-md-4">
       <input type="text" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Search title or description" />
@@ -76,11 +127,14 @@
         {% for issue in issues %}
           <tr class="{% if issue.is_overdue %}table-danger{% endif %}">
             <td>{{ issue.title }}</td>
-            <td><span class="badge text-bg-secondary">{{ issue.get_severity_display }}</span></td>
+            <td><span class="badge badge-soft">{{ issue.get_severity_display }}</span></td>
             <td>
               {{ issue.get_status_display }}
               {% if issue.is_escalated %}
                 <span class="badge text-bg-danger">Escalated</span>
+              {% endif %}
+              {% if issue.is_overdue %}
+                <span class="badge text-bg-warning">Overdue</span>
               {% endif %}
             </td>
             <td>{{ issue.assignee|default:'Unassigned' }}</td>
@@ -91,7 +145,7 @@
           </tr>
         {% empty %}
           <tr>
-            <td colspan="6" class="text-center py-4">No issues found.</td>
+            <td colspan="6" class="text-center py-5 text-muted">No issues found for your current filters.</td>
           </tr>
         {% endfor %}
       </tbody>

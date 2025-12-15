@@ -3,15 +3,16 @@
 {% block content %}
 <div class="card shadow-sm">
   <div class="card-body">
-    <h3 class="card-title">Teams</h3>
+    <h3 class="card-title mb-1 page-title">Teams</h3>
+    <p class="section-subtitle mb-3">Overview of teams and their issue load.</p>
     <ul class="list-group list-group-flush">
       {% for team in teams %}
-        <li class="list-group-item d-flex justify-content-between">
-          <span>{{ team.name }}</span>
-          <span class="text-muted">{{ team.issues.count }} issues</span>
+        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold">{{ team.name }}</span>
+          <span class="badge badge-soft">{{ team.issues.count }} issues</span>
         </li>
       {% empty %}
-        <li class="list-group-item">No teams available.</li>
+        <li class="list-group-item text-muted">No teams available.</li>
       {% endfor %}
     </ul>
   </div>

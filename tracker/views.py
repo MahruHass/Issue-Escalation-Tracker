@@ -54,9 +54,18 @@ class DashboardView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        filtered_qs = self.object_list
         context["severity_choices"] = Issue.Severity.choices
         context["status_choices"] = Issue.Status.choices
         context["teams"] = Team.objects.all()
+        context["stats_total"] = filtered_qs.count()
+        context["stats_open"] = filtered_qs.exclude(
+            status__in=[Issue.Status.RESOLVED, Issue.Status.CLOSED]
+        ).count()
+        context["stats_escalated"] = filtered_qs.filter(is_escalated=True).count()
+        context["stats_overdue"] = filtered_qs.exclude(
+            status__in=[Issue.Status.RESOLVED, Issue.Status.CLOSED]
+        ).filter(due_at__lt=timezone.now()).count()
         return context
 
 

@@ -6,20 +6,28 @@
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="d-flex justify-content-between">
-          <h3>{{ issue.title }}</h3>
-          {% if issue.is_escalated %}
-            <span class="badge text-bg-danger">Escalated</span>
-          {% endif %}
+          <h3 class="page-title">{{ issue.title }}</h3>
+          <div class="d-flex gap-2">
+            <span class="badge badge-soft">{{ issue.get_severity_display }}</span>
+            <span class="badge text-bg-dark">{{ issue.get_status_display }}</span>
+            {% if issue.is_escalated %}
+              <span class="badge text-bg-danger">Escalated</span>
+            {% endif %}
+          </div>
         </div>
-        <p class="text-muted mb-1">Team: {{ issue.team|default:'N/A' }}</p>
-        <p class="text-muted mb-3">Assignee: {{ issue.assignee|default:'Unassigned' }}</p>
+        <div class="row g-2 text-muted mb-3">
+          <div class="col-md-6"><i class="bi bi-diagram-3 me-1"></i>Team: {{ issue.team|default:'N/A' }}</div>
+          <div class="col-md-6"><i class="bi bi-person-check me-1"></i>Assignee: {{ issue.assignee|default:'Unassigned' }}</div>
+          <div class="col-md-6"><i class="bi bi-alarm me-1"></i>Due: {{ issue.due_at|date:"Y-m-d H:i" }}</div>
+          <div class="col-md-6"><i class="bi bi-calendar-event me-1"></i>Created: {{ issue.created_at|date:"Y-m-d H:i" }}</div>
+        </div>
         <p>{{ issue.description }}</p>
       </div>
     </div>
 
     <div class="card shadow-sm mt-3">
       <div class="card-body">
-        <h5>Activity Timeline</h5>
+        <h5 class="mb-3">Activity Timeline</h5>
         <ul class="list-group">
           {% for item in activities %}
             <li class="list-group-item">
@@ -34,7 +42,7 @@
                 </span>
                 <small class="text-muted">{{ item.created_at|date:"Y-m-d H:i" }}</small>
               </div>
-              <div class="text-muted">{{ item.message }}</div>
+              <div class="text-muted mt-1">{{ item.message }}</div>
             </li>
           {% empty %}
             <li class="list-group-item">No activity yet.</li>

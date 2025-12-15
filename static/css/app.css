@@ -1,13 +1,96 @@
 body {
-  background-color: #f4f6f9;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+  color: #0f172a;
+  min-height: 100vh;
 }
 
 .card {
-  border: 0;
-  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
 }
 
 .table td,
 .table th {
   vertical-align: middle;
+}
+
+.navbar {
+  background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.page-title {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.section-subtitle {
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+.filter-card {
+  background: #ffffff;
+}
+
+.stat-card {
+  border-left: 4px solid #4f46e5;
+}
+
+.stat-card h3 {
+  font-weight: 700;
+}
+
+.table thead th {
+  color: #475569;
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.table tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.list-group-item {
+  border-color: #edf2f7;
+}
+
+.badge-soft {
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  background: #f8fafc;
+}
+
+.btn {
+  border-radius: 10px;
+}
+
+.btn-primary,
+.btn-success {
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+}
+
+.form-control,
+.form-select,
+textarea {
+  border-radius: 10px !important;
+  border-color: #cbd5e1;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.15);
 }

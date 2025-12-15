@@ -35,3 +35,15 @@ Open `http://127.0.0.1:8000/`.
 ```bash
 python3.11 manage.py test
 ```
+
+## Lint
+
+```bash
+ruff check .
+```
+
+If you want automatic fixes for simple issues:
+
+```bash
+ruff check . --fix
+```

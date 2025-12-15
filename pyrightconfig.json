@@ -1,0 +1,9 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "reportMissingImports": "none",
+  "exclude": [
+    "**/__pycache__",
+    "tracker/migrations"
+  ]
+}

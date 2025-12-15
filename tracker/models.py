@@ -56,7 +56,13 @@ class Issue(models.Model):
         on_delete=models.SET_NULL,
         related_name="assigned_issues",
     )
-    team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.SET_NULL, related_name="issues")
+    team = models.ForeignKey(
+        Team,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="issues",
+    )
     sla_hours = models.PositiveIntegerField(default=24)
     due_at = models.DateTimeField(editable=False)
     is_escalated = models.BooleanField(default=False)
