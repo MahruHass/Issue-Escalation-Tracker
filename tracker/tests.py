@@ -140,6 +140,47 @@ class IssueWorkflowViewTests(TestCase):
         self.assertTrue(issue.is_escalated)
         self.assertEqual(EscalationEntry.objects.filter(issue=issue).count(), 1)
 
+    def test_closed_issue_cannot_be_escalated(self):
+        issue = Issue.objects.create(
+            title="Closed issue",
+            description="Should block escalations",
+            created_by=self.creator,
+            team=self.team,
+            status=Issue.Status.CLOSED,
+        )
+
+        response = self.client.post(
+            reverse("issue-escalate", kwargs={"pk": issue.pk}),
+            {"reason": "Late discovery"},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Closed issues cannot be escalated.")
+        self.assertEqual(EscalationEntry.objects.filter(issue=issue).count(), 0)
+
+    def test_resolving_escalated_issue_clears_escalation_flag(self):
+        issue = Issue.objects.create(
+            title="Escalated then resolved",
+            description="Escalation should clear on resolve",
+            created_by=self.creator,
+            team=self.team,
+            status=Issue.Status.IN_PROGRESS,
+            is_escalated=True,
+            assignee=self.worker,
+        )
+
+        response = self.client.post(
+            reverse("issue-status", kwargs={"pk": issue.pk}),
+            {"status": Issue.Status.RESOLVED.value},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        issue.refresh_from_db()
+        self.assertEqual(issue.status, Issue.Status.RESOLVED)
+        self.assertFalse(issue.is_escalated)
+
     def test_create_issue_rejects_non_member_assignee(self):
         response = self.client.post(
             reverse("issue-create"),

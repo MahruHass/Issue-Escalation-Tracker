@@ -101,7 +101,13 @@ class IssueUpdateStatusView(LoginRequiredMixin, View):
 
         previous_status = issue.status
         previous_label = issue.get_status_display()
+        clear_escalation = issue.is_escalated and next_status in {
+            Issue.Status.RESOLVED,
+            Issue.Status.CLOSED,
+        }
         issue.status = next_status
+        if clear_escalation:
+            issue.is_escalated = False
         issue.save()
         IssueActivity.objects.create(
             issue=issue,
@@ -118,6 +124,10 @@ class IssueUpdateStatusView(LoginRequiredMixin, View):
 class IssueEscalateView(LoginRequiredMixin, View):
     def post(self, request, pk):
         issue = get_object_or_404(Issue, pk=pk)
+        if issue.status == Issue.Status.CLOSED:
+            messages.error(request, "Closed issues cannot be escalated.")
+            return HttpResponseRedirect(reverse("issue-detail", kwargs={"pk": issue.pk}))
+
         form = EscalationForm(request.POST)
         if not form.is_valid():
             messages.error(request, "Escalation reason is required.")

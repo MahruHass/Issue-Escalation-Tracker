@@ -7,8 +7,9 @@ A production-style Django full-stack application for managing operational issues
 - Authentication (Django auth login/logout)
 - Issue lifecycle management (New -> In Progress -> Resolved -> Closed)
 - SLA tracking with due dates and overdue highlighting
-- Escalation workflow with audit entries
-- Team-aware issue ownership
+- Escalation workflow with audit timeline entries
+- Team-aware issue ownership with explicit team memberships
+- Dashboard filters (status, severity, team, overdue, mine) with pagination
 - Admin dashboard for operational control
 - Automated tests for model and workflow behavior
 

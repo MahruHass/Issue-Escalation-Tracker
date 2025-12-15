@@ -59,11 +59,15 @@
     <div class="card shadow-sm">
       <div class="card-body">
         <h5>Escalate Issue</h5>
-        <form method="post" action="{% url 'issue-escalate' issue.pk %}">
-          {% csrf_token %}
-          {{ escalation_form.as_p }}
-          <button class="btn btn-outline-danger w-100">Escalate</button>
-        </form>
+        {% if issue.status == "closed" %}
+          <div class="alert alert-secondary mb-0">This issue is closed and can no longer be escalated.</div>
+        {% else %}
+          <form method="post" action="{% url 'issue-escalate' issue.pk %}">
+            {% csrf_token %}
+            {{ escalation_form.as_p }}
+            <button class="btn btn-outline-danger w-100">Escalate</button>
+          </form>
+        {% endif %}
       </div>
     </div>
   </div>
