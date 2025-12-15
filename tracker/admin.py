@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import EscalationEntry, Issue, Team, TeamMembership
+from .models import EscalationEntry, Issue, IssueActivity, Team, TeamMembership
 
 
 @admin.register(Team)
@@ -39,3 +39,10 @@ class TeamMembershipAdmin(admin.ModelAdmin):
     list_display = ("team", "user", "created_at")
     list_filter = ("team",)
     search_fields = ("team__name", "user__username", "user__email")
+
+
+@admin.register(IssueActivity)
+class IssueActivityAdmin(admin.ModelAdmin):
+    list_display = ("issue", "activity_type", "created_by", "created_at")
+    list_filter = ("activity_type", "created_at")
+    search_fields = ("issue__title", "message", "created_by__username")

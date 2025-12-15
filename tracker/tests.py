@@ -14,7 +14,10 @@ User = get_user_model()
 
 class IssueModelTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username="maker", password="pass12345")
+        self.user = User.objects.create_user(
+            username="maker",
+            password="pass12345",
+        )
 
     def test_due_at_is_generated_on_create(self):
         issue = Issue.objects.create(
@@ -36,16 +39,29 @@ class IssueModelTests(TestCase):
         self.assertTrue(issue.is_overdue)
 
     def test_transition_rules(self):
-        issue = Issue.objects.create(title="Disk warning", description="Disk 90%", created_by=self.user)
+        issue = Issue.objects.create(
+            title="Disk warning",
+            description="Disk 90%",
+            created_by=self.user,
+        )
         self.assertTrue(issue.can_transition(Issue.Status.IN_PROGRESS))
         self.assertFalse(issue.can_transition(Issue.Status.RESOLVED))
 
 
 class IssueWorkflowViewTests(TestCase):
     def setUp(self):
-        self.creator = User.objects.create_user(username="creator", password="pass12345")
-        self.worker = User.objects.create_user(username="worker", password="pass12345")
-        self.outsider = User.objects.create_user(username="outsider", password="pass12345")
+        self.creator = User.objects.create_user(
+            username="creator",
+            password="pass12345",
+        )
+        self.worker = User.objects.create_user(
+            username="worker",
+            password="pass12345",
+        )
+        self.outsider = User.objects.create_user(
+            username="outsider",
+            password="pass12345",
+        )
         self.team = Team.objects.create(name="Platform", manager=self.creator)
         TeamMembership.objects.create(team=self.team, user=self.worker)
         self.client.login(username="creator", password="pass12345")
@@ -137,7 +153,10 @@ class IssueWorkflowViewTests(TestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Select a valid choice. That choice is not one of the available choices.")
+        self.assertContains(
+            response,
+            "Select a valid choice. That choice is not one of the available choices.",
+        )
         self.assertEqual(Issue.objects.count(), 0)
 
     def test_dashboard_supports_team_mine_and_overdue_filters(self):
@@ -212,7 +231,10 @@ class TeamMembershipTests(TestCase):
 
     def test_issue_form_filters_assignee_queryset_to_team_members(self):
         TeamMembership.objects.create(team=self.team, user=self.member)
-        outsider = User.objects.create_user(username="outsider2", password="pass12345")
+        outsider = User.objects.create_user(
+            username="outsider2",
+            password="pass12345",
+        )
 
         form = IssueForm(data={"team": self.team.pk})
         queryset = form.fields["assignee"].queryset

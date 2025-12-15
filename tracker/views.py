@@ -9,7 +9,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
 
 from .forms import EscalationForm, IssueForm, IssueStatusForm
-from .models import EscalationEntry, Issue, Team
+from .models import EscalationEntry, Issue, IssueActivity, Team
 
 
 class DashboardView(LoginRequiredMixin, ListView):
@@ -82,6 +82,7 @@ class IssueDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context["status_form"] = IssueStatusForm(initial={"status": self.object.status})
         context["escalation_form"] = EscalationForm()
+        context["activities"] = self.object.activities.select_related("created_by")
         return context
 
 
@@ -98,8 +99,18 @@ class IssueUpdateStatusView(LoginRequiredMixin, View):
             messages.error(request, "This status transition is not allowed.")
             return HttpResponseRedirect(reverse("issue-detail", kwargs={"pk": issue.pk}))
 
+        previous_status = issue.status
+        previous_label = issue.get_status_display()
         issue.status = next_status
         issue.save()
+        IssueActivity.objects.create(
+            issue=issue,
+            activity_type=IssueActivity.ActivityType.STATUS_CHANGE,
+            message=f"Status changed from {previous_label} to {issue.get_status_display()}",
+            from_status=previous_status,
+            to_status=next_status,
+            created_by=request.user,
+        )
         messages.success(request, "Issue status updated.")
         return HttpResponseRedirect(reverse("issue-detail", kwargs={"pk": issue.pk}))
 
@@ -115,6 +126,12 @@ class IssueEscalateView(LoginRequiredMixin, View):
         EscalationEntry.objects.create(
             issue=issue,
             reason=form.cleaned_data["reason"],
+            created_by=request.user,
+        )
+        IssueActivity.objects.create(
+            issue=issue,
+            activity_type=IssueActivity.ActivityType.ESCALATION,
+            message=f"Issue escalated: {form.cleaned_data['reason'][:120]}",
             created_by=request.user,
         )
         issue.is_escalated = True

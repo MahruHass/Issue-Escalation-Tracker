@@ -109,6 +109,26 @@ class EscalationEntry(models.Model):
         return f"Escalation for {self.issue_id} by {self.created_by_id}"
 
 
+class IssueActivity(models.Model):
+    class ActivityType(models.TextChoices):
+        STATUS_CHANGE = "status_change", "Status Change"
+        ESCALATION = "escalation", "Escalation"
+
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="activities")
+    activity_type = models.CharField(max_length=30, choices=ActivityType.choices)
+    message = models.CharField(max_length=255)
+    from_status = models.CharField(max_length=20, choices=Issue.Status.choices, blank=True)
+    to_status = models.CharField(max_length=20, choices=Issue.Status.choices, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="issue_activities")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.activity_type} for issue {self.issue_id}"
+
+
 class TeamMembership(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="team_memberships")
