@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h3 class="card-title">Teams</h3>
+    <ul class="list-group list-group-flush">
+      {% for team in teams %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span>{{ team.name }}</span>
+          <span class="text-muted">{{ team.issues.count }} issues</span>
+        </li>
+      {% empty %}
+        <li class="list-group-item">No teams available.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

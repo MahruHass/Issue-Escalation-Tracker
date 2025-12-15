@@ -1,0 +1,13 @@
+body {
+  background-color: #f4f6f9;
+}
+
+.card {
+  border: 0;
+  border-radius: 12px;
+}
+
+.table td,
+.table th {
+  vertical-align: middle;
+}

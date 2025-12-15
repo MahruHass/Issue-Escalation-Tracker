@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Issue Dashboard</h2>
+</div>
+
+<form method="get" class="card card-body mb-4">
+  <div class="row g-2">
+    <div class="col-md-4">
+      <input type="text" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Search title or description" />
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All status</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="severity" class="form-select">
+        <option value="">All severity</option>
+        {% for value, label in severity_choices %}
+          <option value="{{ value }}" {% if request.GET.severity == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="escalated" class="form-select">
+        <option value="">Escalation: All</option>
+        <option value="true" {% if request.GET.escalated == 'true' %}selected{% endif %}>Escalated</option>
+        <option value="false" {% if request.GET.escalated == 'false' %}selected{% endif %}>Not Escalated</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-outline-primary">Filter</button>
+    </div>
+  </div>
+</form>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Assignee</th>
+          <th>Due</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for issue in issues %}
+          <tr class="{% if issue.is_overdue %}table-danger{% endif %}">
+            <td>{{ issue.title }}</td>
+            <td><span class="badge text-bg-secondary">{{ issue.get_severity_display }}</span></td>
+            <td>{{ issue.get_status_display }}</td>
+            <td>{{ issue.assignee|default:'Unassigned' }}</td>
+            <td>{{ issue.due_at|date:"Y-m-d H:i" }}</td>
+            <td>
+              <a href="{% url 'issue-detail' issue.pk %}" class="btn btn-sm btn-outline-dark">Open</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-4">No issues found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <h3>{{ issue.title }}</h3>
+          {% if issue.is_escalated %}
+            <span class="badge text-bg-danger">Escalated</span>
+          {% endif %}
+        </div>
+        <p class="text-muted mb-1">Team: {{ issue.team|default:'N/A' }}</p>
+        <p class="text-muted mb-3">Assignee: {{ issue.assignee|default:'Unassigned' }}</p>
+        <p>{{ issue.description }}</p>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h5>Status History</h5>
+        <ul class="list-group">
+          {% for item in issue.escalations.all %}
+            <li class="list-group-item">
+              <strong>{{ item.created_by }}</strong> escalated this issue at {{ item.created_at|date:"Y-m-d H:i" }}
+              <div class="text-muted">{{ item.reason }}</div>
+            </li>
+          {% empty %}
+            <li class="list-group-item">No escalation notes yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h5>Update Status</h5>
+        <form method="post" action="{% url 'issue-status' issue.pk %}">
+          {% csrf_token %}
+          {{ status_form.as_p }}
+          <button class="btn btn-outline-primary w-100">Update</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5>Escalate Issue</h5>
+        <form method="post" action="{% url 'issue-escalate' issue.pk %}">
+          {% csrf_token %}
+          {{ escalation_form.as_p }}
+          <button class="btn btn-outline-danger w-100">Escalate</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
