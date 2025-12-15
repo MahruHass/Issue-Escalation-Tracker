@@ -1,0 +1,121 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import EscalationEntry, Issue, Team
+
+User = get_user_model()
+
+
+class IssueModelTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="maker", password="pass12345")
+
+    def test_due_at_is_generated_on_create(self):
+        issue = Issue.objects.create(
+            title="Server latency",
+            description="API latency above threshold",
+            severity=Issue.Severity.HIGH,
+            created_by=self.user,
+            sla_hours=12,
+        )
+        self.assertIsNotNone(issue.due_at)
+
+    def test_is_overdue_true_for_open_old_issue(self):
+        issue = Issue.objects.create(
+            title="DB alert",
+            description="Replication lag",
+            created_by=self.user,
+            due_at=timezone.now() - timedelta(hours=1),
+        )
+        self.assertTrue(issue.is_overdue)
+
+    def test_transition_rules(self):
+        issue = Issue.objects.create(title="Disk warning", description="Disk 90%", created_by=self.user)
+        self.assertTrue(issue.can_transition(Issue.Status.IN_PROGRESS))
+        self.assertFalse(issue.can_transition(Issue.Status.RESOLVED))
+
+
+class IssueWorkflowViewTests(TestCase):
+    def setUp(self):
+        self.creator = User.objects.create_user(username="creator", password="pass12345")
+        self.worker = User.objects.create_user(username="worker", password="pass12345")
+        self.team = Team.objects.create(name="Platform", manager=self.creator)
+        self.client.login(username="creator", password="pass12345")
+
+    def test_login_required_for_dashboard(self):
+        self.client.logout()
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+
+    def test_create_issue(self):
+        response = self.client.post(
+            reverse("issue-create"),
+            {
+                "title": "Payment API down",
+                "description": "Checkout is failing",
+                "severity": Issue.Severity.CRITICAL,
+                "team": self.team.pk,
+                "assignee": self.worker.pk,
+                "sla_hours": 4,
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Issue.objects.count(), 1)
+        issue = Issue.objects.get()
+        self.assertEqual(issue.created_by, self.creator)
+
+    def test_valid_status_transition(self):
+        issue = Issue.objects.create(
+            title="Queue lag",
+            description="Delayed jobs",
+            created_by=self.creator,
+            assignee=self.worker,
+            team=self.team,
+        )
+        response = self.client.post(
+            reverse("issue-status", kwargs={"pk": issue.pk}),
+            {"status": Issue.Status.IN_PROGRESS.value},
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        issue.refresh_from_db()
+        self.assertEqual(issue.status, Issue.Status.IN_PROGRESS)
+
+    def test_invalid_status_transition_blocked(self):
+        issue = Issue.objects.create(
+            title="Cache drift",
+            description="Need cache warmup",
+            created_by=self.creator,
+            team=self.team,
+        )
+        response = self.client.post(
+            reverse("issue-status", kwargs={"pk": issue.pk}),
+            {"status": Issue.Status.RESOLVED.value},
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        issue.refresh_from_db()
+        self.assertEqual(issue.status, Issue.Status.NEW)
+
+    def test_escalation_creates_entry(self):
+        issue = Issue.objects.create(
+            title="Memory spike",
+            description="Pod OOMKilled",
+            created_by=self.creator,
+            team=self.team,
+        )
+        response = self.client.post(
+            reverse("issue-escalate", kwargs={"pk": issue.pk}),
+            {"reason": "Customer impact exceeded SLA"},
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        issue.refresh_from_db()
+        self.assertTrue(issue.is_escalated)
+        self.assertEqual(EscalationEntry.objects.filter(issue=issue).count(), 1)
