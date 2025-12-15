@@ -17,6 +17,12 @@ class Team(models.Model):
         related_name="managed_teams",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    members = models.ManyToManyField(
+        User,
+        through="TeamMembership",
+        related_name="teams",
+        blank=True,
+    )
 
     class Meta:
         ordering = ["name"]
@@ -101,3 +107,18 @@ class EscalationEntry(models.Model):
 
     def __str__(self) -> str:
         return f"Escalation for {self.issue_id} by {self.created_by_id}"
+
+
+class TeamMembership(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="team_memberships")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["team", "user"], name="unique_team_membership"),
+        ]
+        ordering = ["team__name", "user__username"]
+
+    def __str__(self) -> str:
+        return f"{self.user} in {self.team}"

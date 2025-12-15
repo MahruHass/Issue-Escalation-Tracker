@@ -1,12 +1,16 @@
 from django.contrib import admin
 
-from .models import EscalationEntry, Issue, Team
+from .models import EscalationEntry, Issue, Team, TeamMembership
 
 
 @admin.register(Team)
 class TeamAdmin(admin.ModelAdmin):
-    list_display = ("name", "manager", "created_at")
+    list_display = ("name", "manager", "member_count", "created_at")
     search_fields = ("name",)
+
+    @admin.display(description="Members")
+    def member_count(self, obj):
+        return obj.members.count()
 
 
 @admin.register(Issue)
@@ -28,3 +32,10 @@ class IssueAdmin(admin.ModelAdmin):
 class EscalationEntryAdmin(admin.ModelAdmin):
     list_display = ("issue", "created_by", "created_at")
     search_fields = ("issue__title", "reason")
+
+
+@admin.register(TeamMembership)
+class TeamMembershipAdmin(admin.ModelAdmin):
+    list_display = ("team", "user", "created_at")
+    list_filter = ("team",)
+    search_fields = ("team__name", "user__username", "user__email")

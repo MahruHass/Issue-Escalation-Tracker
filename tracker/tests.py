@@ -1,11 +1,12 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import EscalationEntry, Issue, Team
+from .models import EscalationEntry, Issue, Team, TeamMembership
 
 User = get_user_model()
 
@@ -119,3 +120,19 @@ class IssueWorkflowViewTests(TestCase):
         issue.refresh_from_db()
         self.assertTrue(issue.is_escalated)
         self.assertEqual(EscalationEntry.objects.filter(issue=issue).count(), 1)
+
+
+class TeamMembershipTests(TestCase):
+    def setUp(self):
+        self.manager = User.objects.create_user(username="manager", password="pass12345")
+        self.member = User.objects.create_user(username="member", password="pass12345")
+        self.team = Team.objects.create(name="Infra", manager=self.manager)
+
+    def test_team_members_relation_works(self):
+        TeamMembership.objects.create(team=self.team, user=self.member)
+        self.assertIn(self.member, self.team.members.all())
+
+    def test_membership_is_unique_per_team_and_user(self):
+        TeamMembership.objects.create(team=self.team, user=self.member)
+        with self.assertRaises(IntegrityError):
+            TeamMembership.objects.create(team=self.team, user=self.member)
